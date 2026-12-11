@@ -1,0 +1,15 @@
+node_modules/
+.next/
+.next-prod/
+dist/
+.env
+.env.local
+storage/
+.pglite/
+*.log
+coverage/
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts
+
+.claude/

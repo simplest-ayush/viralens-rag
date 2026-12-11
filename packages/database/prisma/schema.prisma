@@ -1,0 +1,151 @@
+// ViralLens data model.
+// NOTE: the pgvector column, the generated tsvector column and their indexes
+// (HNSW + GIN) are created by hand in the SQL migration, because Prisma cannot
+// express them. Chunks are therefore written and searched with parameterised raw SQL.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum VersionStatus {
+  UPLOADED
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+}
+
+enum MessageStatus {
+  COMPLETE
+  STOPPED
+  ERROR
+}
+
+model User {
+  id            String            @id @default(cuid())
+  email         String            @unique
+  name          String
+  passwordHash  String
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  documents     Document[]
+  versions      DocumentVersion[]
+  chunks        DocumentChunk[]
+  conversations Conversation[]
+  messages      Message[]
+}
+
+/// A logical document. Its content lives in versions; exactly one version
+/// (activeVersion) is visible to retrieval at any time.
+model Document {
+  id              String            @id @default(cuid())
+  userId          String
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name            String
+  fileType        String
+  mimeType        String
+  activeVersionId String?           @unique
+  activeVersion   DocumentVersion?  @relation("ActiveVersion", fields: [activeVersionId], references: [id], onDelete: SetNull)
+  versions        DocumentVersion[] @relation("DocumentVersions")
+  chunks          DocumentChunk[]
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@index([userId, createdAt(sort: Desc)])
+}
+
+/// One uploaded file + its processing record.
+model DocumentVersion {
+  id             String          @id @default(cuid())
+  documentId     String
+  document       Document        @relation("DocumentVersions", fields: [documentId], references: [id], onDelete: Cascade)
+  activeFor      Document?       @relation("ActiveVersion")
+  userId         String
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  version        Int
+  originalName   String
+  fileType       String
+  mimeType       String
+  sizeBytes      Int
+  checksum       String
+  storageKey     String
+  status         VersionStatus   @default(UPLOADED)
+  error          String?
+  attempts       Int             @default(0)
+  pageCount      Int?
+  chunkCount     Int?
+  tokenCount     Int?
+  embeddingModel String?
+  metadata       Json?
+  processedAt    DateTime?
+  chunks         DocumentChunk[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@unique([documentId, version])
+  @@index([userId])
+  @@index([status])
+}
+
+model DocumentChunk {
+  id         String                       @id @default(uuid())
+  userId     String
+  user       User                         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  documentId String
+  document   Document                     @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  versionId  String
+  version    DocumentVersion              @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  chunkIndex Int
+  content    String
+  tokenCount Int
+  pageStart  Int?
+  pageEnd    Int?
+  embedding  Unsupported("vector(1536)")?
+  tsv        Unsupported("tsvector")?
+  createdAt  DateTime                     @default(now())
+
+  @@unique([versionId, chunkIndex])
+  @@index([userId, documentId])
+  @@index([versionId])
+}
+
+model Conversation {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title       String    @default("New conversation")
+  /// Empty = chat with all of the user's documents.
+  documentIds String[]  @default([])
+  messages    Message[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([userId, updatedAt(sort: Desc)])
+}
+
+model Message {
+  id             String        @id @default(cuid())
+  conversationId String
+  conversation   Conversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role           MessageRole
+  content        String
+  /// Snapshot of the sources this answer cited (chunk id, document, page, snippet).
+  citations      Json?
+  /// Documents attached together with this message (id, name, type, size) — shown as cards.
+  attachments    Json?
+  status         MessageStatus @default(COMPLETE)
+  createdAt      DateTime      @default(now())
+
+  @@index([conversationId, createdAt])
+}
