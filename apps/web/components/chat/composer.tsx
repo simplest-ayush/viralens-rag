@@ -134,7 +134,7 @@ export function Composer({ onSend, onStop, streaming, disabled, attached, onAtta
               submit();
             }
           }}
-          placeholder={noDocuments ? 'Ask anything, or attach a document…' : hasReadyDocument ? 'Ask a question about your documents…' : 'Waiting for your document to finish processing…'}
+          placeholder={noDocuments ? 'Ask anything…' : hasReadyDocument ? 'Ask about your documents…' : 'Processing your document…'}
           rows={1}
           disabled={disabled}
           className="placeholder:text-muted-foreground scroll-thin block w-full resize-none bg-transparent px-4 pt-3.5 pb-1 text-[15px] leading-relaxed outline-none"

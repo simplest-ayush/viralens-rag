@@ -69,7 +69,7 @@ function RenameDialog({ conversation, onClose }: { conversation: Conversation | 
   return (
     <Dialog open={Boolean(conversation)} onOpenChange={(open) => !open && onClose()}>
       <DialogContent>
-        <form onSubmit={submit} className="grid gap-4">
+        <form onSubmit={submit} className="grid grid-cols-1 gap-4">
           <DialogHeader>
             <DialogTitle>Rename conversation</DialogTitle>
             <DialogDescription>Give this conversation a name you will recognise later.</DialogDescription>
@@ -130,7 +130,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         </Button>
       </div>
 
-      <nav className="mt-4 grid gap-0.5 px-3" aria-label="Main">
+      <nav className="mt-4 grid grid-cols-1 gap-0.5 px-3" aria-label="Main">
         {NAV.map((item) => (
           <NavLink key={item.href} {...item} active={pathname.startsWith(item.href)} onNavigate={onNavigate} />
         ))}
@@ -140,7 +140,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         <p className="text-muted-foreground px-5 pb-1.5 text-xs font-medium tracking-wide uppercase">Recent conversations</p>
         <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-3 pb-2">
           {loading ? (
-            <div className="grid gap-2 px-2 pt-1">
+            <div className="grid grid-cols-1 gap-2 px-2 pt-1">
               {[70, 55, 80].map((width) => (
                 <Skeleton key={width} className="h-4" style={{ width: `${width}%` }} />
               ))}
@@ -148,7 +148,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           ) : conversations.length === 0 ? (
             <p className="text-muted-foreground px-2.5 py-2 text-sm">No conversations yet.</p>
           ) : (
-            <ul className="grid gap-0.5">
+            <ul className="grid grid-cols-1 gap-0.5">
               {conversations.map((conversation) => {
                 const active = pathname === `/chat/${conversation.id}`;
                 return (
@@ -195,7 +195,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
         </div>
       </div>
 
-      <div className="grid gap-0.5 border-t p-3">
+      <div className="grid grid-cols-1 gap-0.5 border-t p-3">
         <NavLink href="/settings" label="Settings" icon={Settings} active={pathname.startsWith('/settings')} onNavigate={onNavigate} />
         {user && (
           <DropdownMenu>

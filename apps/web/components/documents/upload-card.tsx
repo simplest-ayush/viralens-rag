@@ -32,7 +32,7 @@ export function UploadCard({ onUploaded, compact }: UploadCardProps) {
   };
 
   return (
-    <div className="grid gap-3">
+    <div className="grid grid-cols-1 gap-3">
       <Card
         role="button"
         tabIndex={0}
@@ -90,7 +90,7 @@ export function UploadCard({ onUploaded, compact }: UploadCardProps) {
       </Card>
 
       {items.length > 0 && (
-        <ul className="grid gap-2" aria-label="Uploads" aria-live="polite">
+        <ul className="grid grid-cols-1 gap-2" aria-label="Uploads" aria-live="polite">
           {items.map((item) => (
             <li key={item.id} className="bg-card flex items-center gap-3 rounded-lg border px-3 py-2 shadow-soft">
               {item.status === 'uploading' ? (

@@ -224,9 +224,9 @@ export function ChatView({ conversationId, initialQuestion, initialDocumentId }:
       <div className="relative min-h-0 flex-1">
         <div ref={scrollRef} onScroll={onScroll} className="scroll-thin h-full overflow-y-auto">
           {chat.loading ? (
-            <div className="mx-auto grid w-full max-w-3xl gap-6 px-4 py-8 sm:px-6" role="status" aria-label="Loading conversation">
+            <div className="mx-auto grid grid-cols-1 w-full max-w-3xl gap-6 px-4 py-8 sm:px-6" role="status" aria-label="Loading conversation">
               <Skeleton className="ml-auto h-10 w-2/5 rounded-2xl" />
-              <div className="grid gap-2">
+              <div className="grid grid-cols-1 gap-2">
                 <Skeleton className="h-4 w-11/12" />
                 <Skeleton className="h-4 w-4/5" />
                 <Skeleton className="h-4 w-3/5" />
@@ -256,7 +256,7 @@ export function ChatView({ conversationId, initialQuestion, initialDocumentId }:
               )}
 
               {readyCount > 0 && (
-              <div className="mt-8 grid w-full gap-2 sm:grid-cols-2">
+              <div className="mt-8 grid grid-cols-1 w-full gap-2 sm:grid-cols-2">
                 {SUGGESTED_QUESTIONS.map((question) => (
                   <button
                     key={question}
@@ -273,7 +273,7 @@ export function ChatView({ conversationId, initialQuestion, initialDocumentId }:
               )}
             </div>
           ) : (
-            <div className="mx-auto grid w-full max-w-3xl gap-7 px-4 py-8 sm:px-6" aria-label="Conversation" role="log">
+            <div className="mx-auto grid w-full max-w-3xl grid-cols-[minmax(0,1fr)] gap-7 px-4 py-8 sm:px-6" aria-label="Conversation" role="log">
               {messages.map((message, index) => (
                 <MessageItem
                   key={message.id}

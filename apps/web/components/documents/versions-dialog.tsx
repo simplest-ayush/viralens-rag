@@ -68,12 +68,12 @@ export function VersionsDialog({ document, onClose, onChanged }: VersionsDialogP
         {error ? (
           <p className="text-destructive text-sm">{error}</p>
         ) : !versions ? (
-          <div className="grid gap-2">
+          <div className="grid grid-cols-1 gap-2">
             <Skeleton className="h-16 rounded-lg" />
             <Skeleton className="h-16 rounded-lg" />
           </div>
         ) : (
-          <ul className="grid gap-2">
+          <ul className="grid grid-cols-1 gap-2">
             {versions.map((version) => (
               <li key={version.id} className="flex items-center gap-3 rounded-lg border p-3">
                 <div className="min-w-0 flex-1">

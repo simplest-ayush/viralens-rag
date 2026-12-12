@@ -52,7 +52,7 @@ export default function DashboardPage() {
         </p>
       </div>
 
-      <div className="grid gap-10">
+      <div className="grid grid-cols-1 gap-10">
         <section aria-label="Upload documents">
           <UploadCard onUploaded={() => void refresh()} />
         </section>
@@ -79,11 +79,11 @@ export default function DashboardPage() {
           )}
         </section>
 
-        <div className="grid gap-10 lg:grid-cols-5">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-5">
           <section aria-label="Recent documents" className="lg:col-span-3">
             <SectionHeading title="Recent documents" href="/documents" linkLabel="View all" />
             {loading ? (
-              <div className="grid gap-2">
+              <div className="grid grid-cols-1 gap-2">
                 {[0, 1, 2].map((index) => (
                   <Skeleton key={index} className="h-[62px] rounded-xl" />
                 ))}
@@ -100,7 +100,7 @@ export default function DashboardPage() {
           <section aria-label="Recent conversations" className="lg:col-span-2">
             <SectionHeading title="Recent conversations" />
             {conversationsLoading ? (
-              <div className="grid gap-2">
+              <div className="grid grid-cols-1 gap-2">
                 {[0, 1, 2].map((index) => (
                   <Skeleton key={index} className="h-[54px] rounded-xl" />
                 ))}

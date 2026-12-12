@@ -29,7 +29,7 @@ export default function SettingsPage() {
     <PageContainer>
       <PageHeader title="Settings" description="Manage your profile and how ViralLens looks." />
 
-      <div className="grid max-w-2xl gap-6">
+      <div className="grid grid-cols-1 max-w-2xl gap-6">
         <Card>
           <CardHeader>
             <CardTitle>Profile</CardTitle>
@@ -39,7 +39,7 @@ export default function SettingsPage() {
             <span className="bg-primary/10 text-primary flex size-12 shrink-0 items-center justify-center rounded-full text-sm font-semibold">
               {initials(user.name)}
             </span>
-            <dl className="grid min-w-0 gap-0.5">
+            <dl className="grid grid-cols-1 min-w-0 gap-0.5">
               <dt className="sr-only">Name</dt>
               <dd className="truncate text-sm font-medium">{user.name}</dd>
               <dt className="sr-only">Email</dt>
