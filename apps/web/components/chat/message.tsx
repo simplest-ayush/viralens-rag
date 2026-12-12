@@ -88,9 +88,11 @@ export const MessageItem = memo(function MessageItem({ message, fallbackSources,
             </span>
           </div>
         ))}
-        <div className="bg-primary text-primary-foreground max-w-[85%] rounded-2xl rounded-br-md px-4 py-2.5 text-[15px] leading-relaxed break-words whitespace-pre-wrap shadow-soft sm:max-w-[75%]">
-          {message.content}
-        </div>
+        {message.content.trim() !== '' && (
+          <div className="bg-primary text-primary-foreground max-w-[85%] rounded-2xl rounded-br-md px-4 py-2.5 text-[15px] leading-relaxed break-words whitespace-pre-wrap shadow-soft sm:max-w-[75%]">
+            {message.content}
+          </div>
+        )}
       </div>
     );
   }

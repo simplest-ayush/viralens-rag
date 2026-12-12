@@ -28,7 +28,7 @@ How this project was built with AI, what I (the human) asked for and corrected, 
 | What the AI had built | My correction | Result |
 | --- | --- | --- |
 | Docker Compose as the default database path, plus a Docker-free option | Docker is unnecessary; remove it completely | One database path (`npm run db:local`), `docker-compose.yml` deleted |
-| A global document picker in the chat header ("All documents" plus a checkbox list of everything ever uploaded) | Documents must belong to a chat; chats must not see each other's documents | Documents are attached per conversation, only through the ask box. Retrieval is limited to the chat's own documents. A chat with none attached gets a hint instead of a guess. |
+| A global document picker in the chat header ("All documents" plus a checkbox list of everything ever uploaded) | Documents must belong to a chat; chats must not see each other's documents | Documents are attached per conversation, only through the ask box. Retrieval is limited to the chat's own documents. A chat with none attached works as a normal assistant (no retrieval, no citations). |
 | Attached documents were shown as removable chips, and the × detached the document from the chat for good | Attaching should work like ChatGPT: the document moves into the chat when I send, and I can ask unlimited follow-ups | Pending attachments (before send) vs documents in the chat (after send). The × only removes a pending file. The sent document shows as a card on the message. |
 | Retrieval passing its own tests | Real PDF: simple questions refused | See the first item under "Where the AI was wrong". |
 

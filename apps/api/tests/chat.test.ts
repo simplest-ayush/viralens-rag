@@ -3,7 +3,7 @@ import { LocalAiProvider } from '../src/services/ai/local';
 import { setAiProvider, type AiProvider, type ChatMessage } from '../src/services/ai/provider';
 import { prepareTurn, runTurn } from '../src/services/chat.service';
 import { REFUSAL_MESSAGE, SYSTEM_PROMPT } from '../src/services/prompt';
-import { NO_DOCUMENTS_MESSAGE } from '../src/services/chat.service';
+import { GENERAL_SYSTEM_PROMPT } from '../src/services/prompt';
 import { retrieve } from '../src/services/retrieval.service';
 import { CONTRACT_PAGES, HANDBOOK_TEXT } from './fixtures';
 import { app, ask, createUser, makePdf, prisma, request, uploadAndProcess, type TestUser } from './helpers';
@@ -197,15 +197,33 @@ describe('retrieval and chat', () => {
     expect(error.data.message).not.toMatch(/Incorrect/); // raw upstream text is not leaked
   });
 
-  it('uses only the documents attached to the chat, never the rest of the library', async () => {
-    const provider = scriptedProvider(() => ['x']);
+  it('accepts a document sent without any text, but rejects a completely empty message', async () => {
+    const provider = scriptedProvider(() => ['Summary [S1].']);
     setAiProvider(provider);
 
-    // Nothing attached: no retrieval, no model call, an explicit hint.
-    const none = await ask(user, { message: 'What are the termination conditions?' });
+    const empty = await ask(user, { message: '' });
+    expect(empty.status).toBe(400);
+
+    const sent = await ask(user, { message: '', documentIds: [contract.id] });
+    expect(sent.status).toBe(200);
+    expect(sent.sources.length).toBeGreaterThan(0);
+    expect(sent.conversation!.title).not.toBe('');
+    expect(JSON.stringify(provider.calls[0])).toContain('summary of the attached');
+    setAiProvider(undefined);
+  });
+
+  it('uses only the documents attached to the chat, never the rest of the library', async () => {
+    const provider = scriptedProvider(() => ['Paris [S1].']);
+    setAiProvider(provider);
+
+    // Nothing attached: a normal assistant. No retrieval, no sources, no citations, no document text in the prompt.
+    const none = await ask(user, { message: 'What is the capital of France?' });
     expect(none.sources).toEqual([]);
-    expect(none.answer!.content).toBe(NO_DOCUMENTS_MESSAGE);
-    expect(provider.calls).toHaveLength(0);
+    expect(none.answer!.citations).toEqual([]);
+    expect(none.answer!.content).not.toMatch(/\[S\d+\]/);
+    expect(provider.calls).toHaveLength(1);
+    expect(provider.calls[0]![0]!.content).toBe(GENERAL_SYSTEM_PROMPT);
+    expect(JSON.stringify(provider.calls[0])).not.toContain('<source');
     setAiProvider(undefined);
 
     // Two chats, two different attachments: fully independent.

@@ -90,7 +90,7 @@ export function useChat(options: UseChatOptions) {
   const send = useCallback(
     async (rawText: string, attachments: Attachment[] = []) => {
       const text = rawText.trim();
-      if (!text || streamingRef.current) return;
+      if ((!text && attachments.length === 0) || streamingRef.current) return;
 
       const now = new Date().toISOString();
       const userId = tempId('user');

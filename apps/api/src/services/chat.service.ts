@@ -9,19 +9,25 @@ import {
   serializeConversation,
   serializeMessage,
 } from './conversation.service';
-import { buildChatMessages, REFUSAL_MESSAGE, type HistoryTurn } from './prompt';
+import { buildChatMessages, buildGeneralMessages, REFUSAL_MESSAGE, type HistoryTurn } from './prompt';
 import { loadWholeIfSmall, retrieve, type RetrievedChunk } from './retrieval.service';
 import { env } from '../config/env';
 
-export const NO_DOCUMENTS_MESSAGE =
-  'No documents are attached to this chat yet. Attach a document with the paperclip, then ask your question again.';
+/** Used when a document is sent without any text (like dropping a file into ChatGPT). */
+export const DEFAULT_DOCUMENT_QUESTION =
+  'Give a short summary of the attached document(s), then suggest a few questions I could ask about them.';
 
-export const chatSchema = z.object({
+export const chatSchema = z
+  .object({
   conversationId: z.string().min(1).max(64).optional(),
-  message: z.string().trim().min(1, 'Message cannot be empty').max(4000, 'Message is too long (max 4000 characters)'),
+  message: z.string().trim().max(4000, 'Message is too long (max 4000 characters)').default(''),
   /** Documents attached together with this message. They join the chat and stay available for every later question. */
   documentIds: z.array(z.string().min(1).max(64)).max(50).optional(),
-});
+  })
+  .refine((input) => input.message.length > 0 || (input.documentIds?.length ?? 0) > 0, {
+    message: 'Message cannot be empty',
+    path: ['message'],
+  });
 
 const HISTORY_TURNS = 6;
 const HISTORY_CHARS_PER_TURN = 2000;
@@ -50,9 +56,12 @@ function titleFrom(question: string): string {
 export async function prepareTurn(userId: string, input: z.infer<typeof chatSchema>): Promise<PreparedTurn> {
   const attaching = input.documentIds ? await assertOwnedDocuments(userId, input.documentIds) : [];
 
+  const firstName = input.message ? undefined : (await describeAttachments(userId, attaching))[0]?.name;
+  const question = input.message || DEFAULT_DOCUMENT_QUESTION;
+
   let conversation = input.conversationId
     ? await findOwnedConversation(userId, input.conversationId)
-    : await prisma.conversation.create({ data: { userId, title: titleFrom(input.message), documentIds: attaching } });
+    : await prisma.conversation.create({ data: { userId, title: titleFrom(input.message || firstName || 'New conversation'), documentIds: attaching } });
 
   // Only documents that are new to this chat are shown as attachments on the message.
   const newlyAttached = input.conversationId ? attaching.filter((id) => !conversation.documentIds.includes(id)) : attaching;
@@ -75,7 +84,7 @@ export async function prepareTurn(userId: string, input: z.infer<typeof chatSche
       data: {
         updatedAt: new Date(),
         documentIds: merged,
-        ...(isFirstMessage && conversation.title === 'New conversation' ? { title: titleFrom(input.message) } : {}),
+        ...(isFirstMessage && conversation.title === 'New conversation' ? { title: titleFrom(input.message || firstName || 'New conversation') } : {}),
       },
     }),
   ]);
@@ -83,7 +92,7 @@ export async function prepareTurn(userId: string, input: z.infer<typeof chatSche
 
   return {
     userId,
-    question: input.message,
+    question,
     conversation: serializeConversation(conversation),
     userMessage: serializeMessage(userMessage),
     documentIds: conversation.documentIds,
@@ -172,8 +181,13 @@ export async function runTurn(turn: PreparedTurn, send: SendEvent, signal: Abort
     send('sources', { sources: chunks.map(toCitation) });
 
     if (turn.documentIds.length === 0) {
-      answer = NO_DOCUMENTS_MESSAGE;
-      send('token', { text: answer });
+      // No documents in this chat: behave like a normal assistant. No retrieval, no citations.
+      const messages = buildGeneralMessages({ question: turn.question, history: turn.history });
+      for await (const delta of getAiProvider().streamChat(messages, { signal })) {
+        if (signal.aborted) break;
+        answer += delta;
+        send('token', { text: delta });
+      }
     } else if (chunks.length === 0) {
       // Nothing retrievable (no ready documents in scope): do not ask the model to guess.
       answer = REFUSAL_MESSAGE;

@@ -11,12 +11,23 @@
  */
 import { spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startLocalDb, type LocalDb } from '@viral-lens/database/local';
+
+/** Newest modification time of any source file under a folder (skips build output and dependencies). */
+function newestSource(dir: string): number {
+  let newest = 0;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (['node_modules', '.next', '.next-prod'].includes(entry.name)) continue;
+    const full = path.join(dir, entry.name);
+    newest = Math.max(newest, entry.isDirectory() ? newestSource(full) : statSync(full).mtimeMs);
+  }
+  return newest;
+}
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const require = createRequire(path.join(ROOT, 'package.json'));
@@ -141,8 +152,10 @@ async function main() {
   const webEnv = { NEXT_DIST_DIR: '.next-prod', NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL || `http://localhost:${apiPort}` };
   const webDir = path.join(ROOT, 'apps/web');
   const next = require.resolve('next/dist/bin/next', { paths: [webDir] });
-  if (!existsSync(path.join(webDir, '.next-prod', 'BUILD_ID'))) {
-    log('web', 'First run: building the web app (about a minute)…');
+  const buildId = path.join(webDir, '.next-prod', 'BUILD_ID');
+  // Build on first run, and again whenever the web source changed since the last build.
+  if (!existsSync(buildId) || newestSource(webDir) > statSync(buildId).mtimeMs) {
+    log('web', 'Building the web app (about a minute)…');
     if ((await finished(run('web', next, ['build'], webDir, webEnv))) !== 0) fail('The web build failed. See the log above.');
   }
 

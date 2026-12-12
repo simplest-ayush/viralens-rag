@@ -25,10 +25,12 @@ interface ComposerProps {
   onDetach: (documentId: string) => void;
   /** Sending needs at least one attached document that finished processing. */
   hasReadyDocument: boolean;
+  /** Nothing attached or in the chat: questions go to the model as a normal chat (no citations). */
+  noDocuments?: boolean;
   initialValue?: string;
 }
 
-export function Composer({ onSend, onStop, streaming, disabled, attached, onAttach, onDetach, hasReadyDocument, initialValue = '' }: ComposerProps) {
+export function Composer({ onSend, onStop, streaming, disabled, attached, onAttach, onDetach, hasReadyDocument, noDocuments = false, initialValue = '' }: ComposerProps) {
   const [value, setValue] = useState(initialValue);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -48,7 +50,7 @@ export function Composer({ onSend, onStop, streaming, disabled, attached, onAtta
     if (!disabled) textareaRef.current?.focus();
   }, [disabled]);
 
-  const canSend = value.trim().length > 0 && !streaming && !disabled && hasReadyDocument;
+  const canSend = (value.trim().length > 0 || attached.length > 0) && !streaming && !disabled && (hasReadyDocument || noDocuments);
 
   const submit = () => {
     if (!canSend) return;
@@ -132,7 +134,7 @@ export function Composer({ onSend, onStop, streaming, disabled, attached, onAtta
               submit();
             }
           }}
-          placeholder={hasReadyDocument ? 'Ask a question about your documents…' : 'Attach a document with the paperclip to get started…'}
+          placeholder={noDocuments ? 'Ask anything, or attach a document…' : hasReadyDocument ? 'Ask a question about your documents…' : 'Waiting for your document to finish processing…'}
           rows={1}
           disabled={disabled}
           className="placeholder:text-muted-foreground scroll-thin block w-full resize-none bg-transparent px-4 pt-3.5 pb-1 text-[15px] leading-relaxed outline-none"
@@ -171,7 +173,7 @@ export function Composer({ onSend, onStop, streaming, disabled, attached, onAtta
               </Button>
             </Tip>
           ) : (
-            <Tip label={hasReadyDocument ? 'Send (Enter)' : 'Attach a processed document first'}>
+            <Tip label={hasReadyDocument || noDocuments ? 'Send (Enter)' : 'Wait until your document is processed'}>
               <Button size="icon-sm" className="size-8 rounded-full" onClick={submit} disabled={!canSend} aria-label="Send message">
                 <ArrowUp />
               </Button>
@@ -181,7 +183,7 @@ export function Composer({ onSend, onStop, streaming, disabled, attached, onAtta
       </div>
       <p className="text-muted-foreground mt-2 hidden text-center text-xs sm:block">
         <kbd className="font-sans font-medium">Enter</kbd> to send · <kbd className="font-sans font-medium">Shift + Enter</kbd> for a new line ·
-        Answers cite your documents; verify important details.
+        Answers from documents are cited; general answers are not. Verify important details.
       </p>
     </div>
   );

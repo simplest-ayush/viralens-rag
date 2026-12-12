@@ -236,13 +236,13 @@ export function ChatView({ conversationId, initialQuestion, initialDocumentId }:
             <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col items-center justify-center px-4 py-10 text-center sm:px-6">
               <LogoMark className="size-12 rounded-2xl [&_svg]:size-6" />
               <h2 className="mt-5 text-xl font-semibold tracking-tight">
-                {totalDocuments === 0 ? 'Attach a document to start' : 'Ask anything about your documents'}
+                {totalDocuments === 0 ? 'How can I help?' : 'Ask anything about your documents'}
               </h2>
               <p className="text-muted-foreground mt-1.5 max-w-md text-sm">
                 {totalDocuments === 0 ? (
                   <>
-                    Use the <Paperclip className="inline size-3.5 align-[-2px]" /> button below to add PDF, DOCX, TXT or Markdown files. This chat only uses the
-                    documents attached to it.
+                    Ask anything, or use the <Paperclip className="inline size-3.5 align-[-2px]" /> button below to attach PDF, DOCX, TXT or Markdown files
+                    and get answers with citations from them. This chat only uses the documents attached to it.
                   </>
                 ) : (
                   'Answers are grounded in the documents in this chat, and every claim links to the passage it came from.'
@@ -311,6 +311,7 @@ export function ChatView({ conversationId, initialQuestion, initialDocumentId }:
         onAttach={attach}
         onDetach={detach}
         hasReadyDocument={readyCount > 0}
+        noDocuments={totalDocuments === 0}
         initialValue={initialQuestion}
       />
 

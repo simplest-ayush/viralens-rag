@@ -160,7 +160,12 @@ viral-lens/
    was retrieved, attaches the real document name and page, and strips ids that do not exist.
 7. Persist the user message and the answer (with a snapshot of its citations).
 
-If retrieval returns nothing, the model is not called at all and the user gets:
+**A chat with no documents is a normal assistant.** With nothing attached, the model answers from its
+general knowledge using a separate system prompt (`GENERAL_SYSTEM_PROMPT`); there is no retrieval, no
+document text in the prompt, and no citations, so nothing is ever presented as coming from the user's
+files. Once a document is attached, the chat switches to the grounded, cited behaviour described above.
+
+If documents are attached but retrieval returns nothing, the model is not called at all and the user gets:
 *"I couldn't find sufficient information in your uploaded documents to answer this question."*
 
 ### Database design
